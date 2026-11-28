@@ -6,7 +6,7 @@ A morning and evening digest of what needs you across bb.
 - **Pull requests** to act on: failing checks, changes requested, conflicts, ready to merge
 - **Accounts**: the tightest usage window across Account Pooler accounts, or bb's own provider limits
 - **Automations** that failed or cannot run
-- **Optional**: Admiral, Collective, Heatseeker, vstack and Argus add one line each when installed
+- **Optional**: Collective, Heatseeker, vstack and Argus add one line each when installed (Admiral is included only when it opens plugin RPC)
 
 It shows as a **Briefing** page in the sidebar (with a badge), an Iris card, a live Iris feed and a `bb briefing` command. It only reads and calls no model.
 

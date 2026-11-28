@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-briefing",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A morning and evening digest of what needs you across bb: threads, pull requests, account headroom and automations, plus any plugins you have installed.",
   "license": "MIT",
   "keywords": [

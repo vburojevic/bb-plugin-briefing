@@ -9,7 +9,7 @@ Know what needs you before you ask. Briefing writes a short digest of your bb ev
 
 ## Works with what you have
 
-Core sections read bb itself: threads, the GitHub PR Status plugin, Account Pooler (or bb's own provider limits) and Automations. When Admiral, Collective, Heatseeker, vstack or Argus are installed, each adds one line. Missing plugins are left out quietly, and a plugin that cannot be read shows as unavailable without holding up the rest.
+Core sections read bb itself: threads, the GitHub PR Status plugin, Account Pooler (or bb's own provider limits) and Automations. When Collective, Heatseeker, vstack or Argus are installed, each adds one line (Admiral is included only when it opens plugin RPC). Missing plugins are left out quietly, and a plugin that cannot be read shows as unavailable without holding up the rest.
 
 ## How it works
 

@@ -66,10 +66,10 @@ export const ADAPTER_REPLIES: Record<string, unknown> = {
   "admiral.board_insights": { brief: { since: NOW - 12 * 60 * min, shipped: { count: 1, ids: ["o1"] }, landed: { count: 3, ids: [] }, failed: { count: 0, ids: [] } } },
   "collective.badge": { total: 3, plans: 1, picks: 0, upgrades: 2, inbox: 0, security: 0, failed: 0, label: "3 waiting" },
   "heatseeker.hosts": { hosts: [{ hostId: "h1", name: "Studio Mac", isServer: true, connected: true }] },
-  "heatseeker.history": { hostId: "h1", spells: [{ id: "s1", hostId: "h1", hostName: "Studio Mac", startedAt: NOW - 3 * 60 * min, endedAt: NOW - 3 * 60 * min + 18 * min, reason: "cpu", peakCpu: 412, culprits: [{ title: "Run the full test suite" }] }] },
+  "heatseeker.history": { hostId: "h1", spells: [{ id: 986, hostId: "h1", hostName: "Studio Mac", startedAt: NOW - 3 * 60 * min, endedAt: NOW - 3 * 60 * min + 18 * min, reason: "cpu", peakCpu: 412, culprits: [{ title: "Run the full test suite" }] }] },
   "vstack.inboxCount": { flags: 3, proposals: 1, total: 4 },
   "vstack.trends": { runs: [{ id: "r1", startedAt: NOW - 60 * min, score: 0.91 }, { id: "r0", startedAt: NOW - 600 * min, score: 0.88 }] },
-  "argus.glance": { glance: { today: { readiness: { score: 78, has_data: true }, sleep_sessions: [{ asleep_minutes: 442 }], summary: { goals: [{ met: true }, { met: false }, { met: true }] } } } },
+  "argus.glance": { glance: { today: { readiness: { date: "2026-11-28", score: 78, has_data: true }, sleep_sessions: [{ id: "slp_today", date: "2026-11-28", asleep_minutes: 442 }, { id: "slp_prev", date: "2026-11-27", asleep_minutes: 480 }], summary: { date: "2026-11-28", goals: [{ met: true }, { met: false }, { met: true }] } } } },
 };
 
 export interface FakeSdkOptions {

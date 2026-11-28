@@ -21,7 +21,7 @@ export function formatText(briefing: Briefing): string {
       lines.push(`    ${item.title}${item.detail ? ` (${item.detail})` : ""}${item.threadId ? ` [${item.threadId}]` : ""}`);
     }
   }
-  const absent = briefing.sections.filter((s) => s.state === "absent").map((s) => s.label);
+  const absent = briefing.sections.filter((s) => s.state === "absent" && s.headline === "Not installed").map((s) => s.label);
   if (absent.length > 0) lines.push("", `Not installed: ${absent.join(", ")}`);
   if (briefing.nextAt !== null) {
     lines.push(

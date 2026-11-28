@@ -1,6 +1,6 @@
 ---
 name: briefing
-description: Read the Briefing digest of what needs the person across bb (threads waiting or failed, pull requests to act on, account headroom, failed automations, and installed plugins such as Admiral, Collective, Heatseeker, vstack and Argus) with `bb briefing`, and show it as an Iris card. Use when the person asks status?, all done?, so?, what needs me, what happened overnight, morning or evening briefing, or what is waiting.
+description: Read the Briefing digest of what needs the person across bb (threads waiting or failed, pull requests to act on, account headroom, failed automations, and installed plugins such as Collective, Heatseeker, vstack and Argus) with `bb briefing`, and show it as an Iris card. Use when the person asks status?, all done?, so?, what needs me, what happened overnight, morning or evening briefing, or what is waiting.
 ---
 
 # Briefing

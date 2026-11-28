@@ -116,7 +116,7 @@ export function collectiveSection(w: z.infer<typeof waitingSchema>): SectionBody
 const hostsSchema = z.object({ hosts: z.array(z.object({ hostId: z.string(), name: z.string(), connected: z.boolean() }).loose()) }).loose();
 const spellSchema = z
   .object({
-    id: z.string(),
+    id: z.union([z.string(), z.number()]),
     hostName: z.string(),
     startedAt: z.number(),
     endedAt: z.number().nullable(),
@@ -195,9 +195,26 @@ const glanceSchema = z
       .object({
         today: z
           .object({
-            readiness: z.object({ score: z.number().nullable(), has_data: z.boolean().optional() }).loose().nullable().optional(),
-            sleep_sessions: z.array(z.object({ asleep_minutes: z.number().nullable().optional(), duration_minutes: z.number().nullable().optional() }).loose()).optional(),
-            summary: z.object({ goals: z.array(z.object({ met: z.boolean() }).loose()).optional() }).loose().optional(),
+            readiness: z.object({ date: z.string().optional(), score: z.number().nullable(), has_data: z.boolean().optional() }).loose().nullable().optional(),
+            sleep_sessions: z
+              .array(
+                z
+                  .object({
+                    id: z.string().optional(),
+                    date: z.string().optional(),
+                    asleep_minutes: z.number().nullable().optional(),
+                    duration_minutes: z.number().nullable().optional(),
+                  })
+                  .loose(),
+              )
+              .optional(),
+            summary: z
+              .object({
+                date: z.string().optional(),
+                goals: z.array(z.object({ met: z.boolean() }).loose()).optional(),
+              })
+              .loose()
+              .optional(),
           })
           .loose(),
       })
@@ -209,8 +226,26 @@ const glanceSchema = z
 export function argusSection(g: z.infer<typeof glanceSchema>): SectionBody {
   const today = g.glance?.today;
   if (!today) return { state: "quiet", headline: "No health data yet today", value: null, valueLabel: "Readiness" };
-  const score = today.readiness?.score ?? null;
-  const asleep = (today.sleep_sessions ?? []).reduce((sum, s) => sum + (s.asleep_minutes ?? s.duration_minutes ?? 0), 0);
+  const todayDate = today.summary?.date;
+  const readiness = today.readiness;
+  const score =
+    readiness?.has_data !== false &&
+    readiness?.score !== null &&
+    readiness?.score !== undefined &&
+    (!todayDate || !readiness.date || readiness.date === todayDate)
+      ? readiness.score
+      : null;
+  const sessions = today.sleep_sessions ?? [];
+  const hasSessionDates = sessions.some((s) => typeof s.date === "string" && s.date.length > 0);
+  const todaySessions = hasSessionDates ? (todayDate ? sessions.filter((s) => s.date === todayDate) : []) : sessions.slice(0, 1);
+  const seenIds = new Set<string>();
+  const asleep = todaySessions.reduce((sum, s) => {
+    if (s.id) {
+      if (seenIds.has(s.id)) return sum;
+      seenIds.add(s.id);
+    }
+    return sum + (s.asleep_minutes ?? s.duration_minutes ?? 0);
+  }, 0);
   const goals = today.summary?.goals ?? [];
   const met = goals.filter((goal) => goal.met).length;
   const parts: string[] = [];
@@ -231,6 +266,24 @@ export function argusSection(g: z.infer<typeof glanceSchema>): SectionBody {
   };
 }
 
+function isPluginRpcRefused(error: unknown): boolean {
+  if (typeof error === "object" && error !== null) {
+    const rec = error as { code?: unknown; serverCode?: unknown };
+    if (rec.code === "forbidden" || rec.serverCode === "wrong-role") return true;
+  }
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "object" && error !== null && typeof (error as { message?: unknown }).message === "string"
+        ? (error as { message: string }).message
+        : String(error);
+  return /\bwrong-role\b|never another plugin|plugin\s+\S+\s+cannot call\s+strip_counts/i.test(message);
+}
+
+function isSchemaError(error: unknown): boolean {
+  return error instanceof z.ZodError || (error instanceof Error && error.name === "ZodError");
+}
+
 export function adapterCollectors(sdk: SdkLike, options: { lookbackHours: number }): Collector[] {
   const call = <T>(pluginId: string, method: string, input: unknown, outputSchema: z.ZodType<T>, signal: AbortSignal) =>
     sdk.plugins.callRpc({ pluginId, method, input, outputSchema, signal });
@@ -243,10 +296,16 @@ export function adapterCollectors(sdk: SdkLike, options: { lookbackHours: number
       pluginId: "admiral",
       async collect({ signal }) {
         const offset = -new Date().getTimezoneOffset();
-        const [strip, insights] = await Promise.all([
-          call("admiral", "strip_counts", null, stripSchema, signal),
-          call("admiral", "board_insights", { utcOffsetMinutes: offset, days: 1, summaryOnly: true }, insightsSchema, signal).catch(() => null),
-        ]);
+        let strip: z.infer<typeof stripSchema>;
+        try {
+          strip = await call("admiral", "strip_counts", null, stripSchema, signal);
+        } catch (error) {
+          // Admiral restricts its RPC door to bb's own clients, never other
+          // plugins; omit the section cleanly instead of showing a permanent error.
+          if (isPluginRpcRefused(error)) return { state: "absent", headline: "Not open to plugins", value: null };
+          throw error;
+        }
+        const insights = await call("admiral", "board_insights", { utcOffsetMinutes: offset, days: 1, summaryOnly: true }, insightsSchema, signal).catch(() => null);
         return admiralSection(strip, insights);
       },
     },
@@ -268,10 +327,20 @@ export function adapterCollectors(sdk: SdkLike, options: { lookbackHours: number
       pluginId: "heatseeker",
       async collect({ signal, now }) {
         const { hosts } = await call("heatseeker", "hosts", null, hostsSchema, signal);
-        const histories = await Promise.all(
-          hosts.slice(0, 8).map((h) => call("heatseeker", "history", { hostId: h.hostId, range: options.lookbackHours > 24 ? "7d" : "24h" }, historySchema, signal).catch(() => ({ spells: [] }))),
+        const targetHosts = hosts.slice(0, 8);
+        const settled = await Promise.allSettled(
+          targetHosts.map((h) =>
+            call("heatseeker", "history", { hostId: h.hostId, range: options.lookbackHours > 24 ? "7d" : "24h" }, historySchema, signal),
+          ),
         );
-        return heatseekerSection(histories.flatMap((h) => h.spells), now, options.lookbackHours);
+        const schemaFailure = settled.find((r): r is PromiseRejectedResult => r.status === "rejected" && isSchemaError(r.reason));
+        if (schemaFailure) throw schemaFailure.reason;
+        const fulfilled = settled.filter((r): r is PromiseFulfilledResult<z.infer<typeof historySchema>> => r.status === "fulfilled");
+        if (targetHosts.length > 0 && fulfilled.length === 0) {
+          const rejected = settled.find((r): r is PromiseRejectedResult => r.status === "rejected");
+          throw rejected?.reason ?? new Error("could not read heatseeker history");
+        }
+        return heatseekerSection(fulfilled.flatMap((r) => r.value.spells), now, options.lookbackHours);
       },
     },
     {

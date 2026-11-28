@@ -47,7 +47,7 @@ export default async function plugin(bb: BbPluginApi) {
     adapters: {
       type: "select",
       label: "Other plugins",
-      description: "Add sections from Admiral, Collective, Heatseeker, vstack and Argus when they are installed.",
+      description: "Add sections from Collective, Heatseeker, vstack, Argus and compatible plugins when they are installed.",
       options: ["auto", "off"],
       experimental_optionLabels: { auto: "Include when installed", off: "Core bb only" },
       default: "auto",
